@@ -17,7 +17,7 @@ services:
   # (à adapter)
   theses-rp:
     container_name: theses-rp
-    image: abesesr/docker-shibboleth-renater-sp:${THESES_RP_VERSION}
+    image: theses-rp-poc:json-log
     restart: unless-stopped
     mem_limit: ${MEM_LIMIT}
     memswap_limit: ${MEM_LIMIT}
@@ -122,6 +122,11 @@ services:
       - "co.elastic.logs/processors.add_fields.target="
       - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
       - "co.elastic.logs/processors.add_fields.fields.abes_middleware=apache"
+      - "vector.logging=true"
+      - "vector.service.name=theses-rp"
+      - "vector.service.namespace=theses"
+      - "vector.env=dev"
+
 
 
 
@@ -238,12 +243,12 @@ services:
   # API de recherche de theses.fr
   theses-api-recherche:
     container_name: theses-api-recherche
-    image: abesesr/theses:${THESES_API_RECHERCHE_VERSION}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-      theses-elasticsearch-setupusers:
-        condition: service_healthy
+    image: theses-api-recherche-poc:latest    
+    #depends_on:
+    #  theses-elasticsearch:
+    #    condition: service_healthy
+    #  theses-elasticsearch-setupusers:
+    #    condition: service_healthy
     restart: unless-stopped
     mem_limit: ${MEM_LIMIT}
     memswap_limit: ${MEM_LIMIT}
@@ -253,7 +258,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILE_ACTIVE}
       SERVER_PORT: 8990
-      ES_HOSTNAME: 'theses-elasticsearch-01'
+      ES_HOSTNAME: 'diplotaxis1-dev.v212.abes.fr'
       ES_HOSTNAME2: ${THESES_ELASTICSEARCH_HOST2}
       ES_HOSTNAME3: ${THESES_ELASTICSEARCH_HOST3}
       ES_HOSTNAME4: ${THESES_ELASTICSEARCH_HOST4}
@@ -269,6 +274,7 @@ services:
       SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
       SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
+      SPRING_MAIN_BANNER_MODE: "off"
       GOOGLE_RECAPTCHA_KEY_SITE: ${THESES_GOOGLE_RECAPTCHA_KEY_SITE}
       GOOGLE_RECAPTCHA_KEY_SECRET: ${THESES_GOOGLE_RECAPTCHA_KEY_SECRET}
       GOOGLE_RECAPTCHA_KEY_THRESHOLD: ${THESES_GOOGLE_RECAPTCHA_KEY_THRESHOLD}
@@ -306,6 +312,10 @@ services:
       # surveillance de l'image par WhatsUpDocker
       - "wud.watch.digest=true"
       - "wud.watch=true" 
+      - "vector.logging=true"
+      - "vector.service.name=theses-api-recherche"
+      - "vector.service.namespace=theses"
+      - "vector.env=dev"
 
 
 
@@ -313,53 +323,53 @@ services:
   # theses-seo
   # Fournit le sitemap et le robot.txt de theses.fr
   
-  theses-seo:
-    container_name: theses-seo
-    image: abesesr/theses:${THESES_SEO_VERSION}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    environment:
-      SERVER_PORT: 8991
-      ES_HOSTNAME: 'theses-elasticsearch-01'
-      ES_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
-      ES_PROTOCOL: 'https'
-      ES_USERNAME: ${THESES_API_RECHERCHE_ELASTIC_USERNAME}
-      ES_PASSWORD: ${THESES_API_RECHERCHE_ELASTIC_PASSWORD}
-      ES_THESES_INDEXNAME: ${THESES_ELASTICSEARCH_THESES_INDEXNAME}
-      NBURLSPAGE: ${THESES_SEO_NBURLSPAGE}
-      RACINE: ${THESES_RACINE}
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-seo"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_SEO_VERSION}"
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-seo,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_SEO_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
-      # surveillance de l'image par WhatsUpDocker
-      - "wud.watch.digest=true"
-      - "wud.watch=true" 
+ # theses-seo:
+ #   container_name: theses-seo
+ #   image: abesesr/theses:${THESES_SEO_VERSION}
+ #   depends_on:
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   environment:
+ #     SERVER_PORT: 8991
+ #     ES_HOSTNAME: 'theses-elasticsearch-01'
+ #     ES_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     ES_PROTOCOL: 'https'
+ #     ES_USERNAME: ${THESES_API_RECHERCHE_ELASTIC_USERNAME}
+ #     ES_PASSWORD: ${THESES_API_RECHERCHE_ELASTIC_PASSWORD}
+ #     ES_THESES_INDEXNAME: ${THESES_ELASTICSEARCH_THESES_INDEXNAME}
+ #     NBURLSPAGE: ${THESES_SEO_NBURLSPAGE}
+ #     RACINE: ${THESES_RACINE}
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-seo"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_SEO_VERSION}"
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-seo,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_SEO_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
+ #     # surveillance de l'image par WhatsUpDocker
+ #     - "wud.watch.digest=true"
+ #     - "wud.watch=true" 
 
   #######################################
   # theses-api-export
@@ -426,238 +436,238 @@ services:
   # theses-batch-indexation-theses
   # batch pour indexer les thèses dans elasticsearch
   #
-  theses-batch-indexation-theses:
-    container_name: theses-batch-indexation-theses
-    image: abesesr/theses:${THESES_BATCH_INDEXATION_THESES_VERSION}
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-    environment:
-      ELASTIC_USERNAME: 'elastic'
-      ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
-      ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
-      ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
-      ELASTIC_PROTOCOL: 'https'
-      ELASTIC_SCHEME: 'https'
-      SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
-      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
-      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
-      SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
-      SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
-      JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
-      JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
-      JOB_THROTTLE: 6
-      TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
-      INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
-      TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
-      INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
-      INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
-      INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
-      INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
-      OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
-      THESES_BATCH_INDEXATION_THESES_CRON: ${THESES_BATCH_INDEXATION_THESES_CRON}
-      THESES_BATCH_SUPPRESSION_THESES_CRON: ${THESES_BATCH_SUPPRESSION_THESES_CRON}
-      THESES_BATCH_INDEXATION_THEMATIQUES_CRON: ${THESES_BATCH_INDEXATION_THEMATIQUES_CRON}
-      THESES_BATCH_SUPPRESSION_THEMATIQUES_CRON: ${THESES_BATCH_SUPPRESSION_THEMATIQUES_CRON}
-      THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'theses'
-      LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
-      INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
-      INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
-      INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
-      INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-batch-indexation-theses"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_BATCH_INDEXATION_THESES_VERSION}"
-      # Attributs OpenTelemetry
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-theses,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_THESES_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-      
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
-      # surveillance de l'image par WhatsUpDocker
-      - "wud.watch.digest=true"
-      - "wud.watch=true" 
+ # theses-batch-indexation-theses:
+ #   container_name: theses-batch-indexation-theses
+ #   image: abesesr/theses:${THESES_BATCH_INDEXATION_THESES_VERSION}
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   depends_on:
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   environment:
+ #     ELASTIC_USERNAME: 'elastic'
+ #     ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
+ #     ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
+ #     ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     ELASTIC_PROTOCOL: 'https'
+ #     ELASTIC_SCHEME: 'https'
+ #     SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
+ #     SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
+ #     SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
+ #     SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
+ #     SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
+ #     SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
+ #     SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
+ #     JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
+ #     JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
+ #     JOB_THROTTLE: 6
+ #     TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
+ #     INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
+ #     TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
+ #     INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
+ #     INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
+ #     INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
+ #     INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
+ #     OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
+ #     THESES_BATCH_INDEXATION_THESES_CRON: ${THESES_BATCH_INDEXATION_THESES_CRON}
+ #     THESES_BATCH_SUPPRESSION_THESES_CRON: ${THESES_BATCH_SUPPRESSION_THESES_CRON}
+ #     THESES_BATCH_INDEXATION_THEMATIQUES_CRON: ${THESES_BATCH_INDEXATION_THEMATIQUES_CRON}
+ #     THESES_BATCH_SUPPRESSION_THEMATIQUES_CRON: ${THESES_BATCH_SUPPRESSION_THEMATIQUES_CRON}
+ #     THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'theses'
+ #     LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
+ #     INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
+ #     INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
+ #     INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
+ #     INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-batch-indexation-theses"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_BATCH_INDEXATION_THESES_VERSION}"
+ #     # Attributs OpenTelemetry
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-theses,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_THESES_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #     
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
+ #     # surveillance de l'image par WhatsUpDocker
+ #     - "wud.watch.digest=true"
+ #     - "wud.watch=true" 
 
 
-  #######################################
-  # theses-batch-indexation-personnes
-  # batch pour indexer les personnes dans elasticsearch
-  #
-  theses-batch-indexation-personnes:
-    container_name: theses-batch-indexation-personnes
-    image: abesesr/theses:${THESES_BATCH_INDEXATION_PERSONNES_VERSION}
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-    environment:
-      ELASTIC_USERNAME: 'elastic'
-      ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
-      ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
-      ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
-      ELASTIC_PROTOCOL: 'https'
-      ELASTIC_SCHEME: 'https'
-      SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
-      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
-      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
-      SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
-      SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
-      JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
-      JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
-      JOB_THROTTLE: 6
-      TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
-      INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
-      TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
-      INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
-      INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
-      INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
-      INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
-      OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
-      THESES_BATCH_INDEXATION_PERSONNES_CRON: ${THESES_BATCH_INDEXATION_PERSONNES_CRON}
-      INDEXES_SUFFIXE_PERSONNES: ${THESES_BATCH_INDEXES_SUFFIXE_PERSONNES}
-      NOMBRE_MINIMAL_PERSONNES: ${THESES_BATCH_NOMBRE_MINIMAL_PERSONNES}
-      INITIALISEINDEXPERSONNES: ${THESES_BATCH_INITIALISEINDEXPERSONNES}
-      THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'personnes'
-      LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
-      INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
-      INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
-      INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
-      INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
-      THESES_BATCH_INDEXATION_AT_STARTUP: ${THESES_BATCH_INDEXATION_AT_STARTUP}
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-batch-indexation-personnes"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_BATCH_INDEXATION_PERSONNES_VERSION}"
-      # Attributs OpenTelemetry
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-personnes,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_PERSONNES_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-      
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
-      # surveillance de l'image par WhatsUpDocker
-      - "wud.watch.digest=true"
-      - "wud.watch=true" 
+ # #######################################
+ # # theses-batch-indexation-personnes
+ # # batch pour indexer les personnes dans elasticsearch
+ # #
+ # theses-batch-indexation-personnes:
+ #   container_name: theses-batch-indexation-personnes
+ #   image: abesesr/theses:${THESES_BATCH_INDEXATION_PERSONNES_VERSION}
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   depends_on:
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   environment:
+ #     ELASTIC_USERNAME: 'elastic'
+ #     ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
+ #     ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
+ #     ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     ELASTIC_PROTOCOL: 'https'
+ #     ELASTIC_SCHEME: 'https'
+ #     SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
+ #     SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
+ #     SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
+ #     SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
+ #     SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
+ #     SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
+ #     SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
+ #     JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
+ #     JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
+ #     JOB_THROTTLE: 6
+ #     TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
+ #     INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
+ #     TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
+ #     INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
+ #     INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
+ #     INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
+ #     INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
+ #     OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
+ #     THESES_BATCH_INDEXATION_PERSONNES_CRON: ${THESES_BATCH_INDEXATION_PERSONNES_CRON}
+ #     INDEXES_SUFFIXE_PERSONNES: ${THESES_BATCH_INDEXES_SUFFIXE_PERSONNES}
+ #     NOMBRE_MINIMAL_PERSONNES: ${THESES_BATCH_NOMBRE_MINIMAL_PERSONNES}
+ #     INITIALISEINDEXPERSONNES: ${THESES_BATCH_INITIALISEINDEXPERSONNES}
+ #     THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'personnes'
+ #     LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
+ #     INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
+ #     INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
+ #     INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
+ #     INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
+ #     THESES_BATCH_INDEXATION_AT_STARTUP: ${THESES_BATCH_INDEXATION_AT_STARTUP}
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-batch-indexation-personnes"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_BATCH_INDEXATION_PERSONNES_VERSION}"
+ #     # Attributs OpenTelemetry
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-personnes,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_PERSONNES_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #     
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
+ #     # surveillance de l'image par WhatsUpDocker
+ #     - "wud.watch.digest=true"
+ #     - "wud.watch=true" 
 
-#######################################
-  # theses-batch-indexation-recherche-personnes
-  # batch pour indexer les personnes dans elasticsearch dans l'index recherche-personnes
-  #
-  theses-batch-indexation-recherche-personnes:
-    container_name: theses-batch-indexation-recherche-personnes
-    image: abesesr/theses:${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-    environment:
-      ELASTIC_USERNAME: 'elastic'
-      ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
-      ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
-      ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
-      ELASTIC_PROTOCOL: 'https'
-      ELASTIC_SCHEME: 'https'
-      SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
-      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
-      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
-      SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
-      SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
-      JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
-      JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
-      JOB_THROTTLE: 6
-      TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
-      INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
-      TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
-      INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
-      INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
-      INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
-      INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
-      OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
-      THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_CRON: ${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_CRON}
-      THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'recherche_personnes'
-      LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
-      INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
-      INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
-      INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
-      INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
-      THESES_BATCH_INDEXATION_AT_STARTUP: ${THESES_BATCH_INDEXATION_AT_STARTUP}
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-batch-indexation-recherche-personnes"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}"
-      # Attributs OpenTelemetry
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-recherche-personnes,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-      
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
-      # surveillance de l'image par WhatsUpDocker
-      - "wud.watch.digest=true"
-      - "wud.watch=true" 
+########################################
+ # # theses-batch-indexation-recherche-personnes
+ # # batch pour indexer les personnes dans elasticsearch dans l'index recherche-personnes
+ # #
+ # theses-batch-indexation-recherche-personnes:
+ #   container_name: theses-batch-indexation-recherche-personnes
+ #   image: abesesr/theses:${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   depends_on:
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   environment:
+ #     ELASTIC_USERNAME: 'elastic'
+ #     ELASTIC_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
+ #     ELASTIC_HOSTNAME: 'theses-elasticsearch-01'
+ #     ELASTIC_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     ELASTIC_PROTOCOL: 'https'
+ #     ELASTIC_SCHEME: 'https'
+ #     SPRING_DATASOURCE_URL: ${THESES_SPRING_DATASOURCE_URL}
+ #     SPRING_DATASOURCE_USERNAME: ${THESES_SPRING_DATASOURCE_USERNAME}
+ #     SPRING_DATASOURCE_PASSWORD: ${THESES_SPRING_DATASOURCE_PASSWORD}
+ #     SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: 3
+ #     SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: 15
+ #     SPRING_PROFILES_ACTIVE: ${THESES_BATCH_SPRING_PROFILES_ACTIVE}
+ #     SPRING_BATCH_INITIALIZE-SCHEMA: 'always'
+ #     JOB_WHERE_LIMITE: ${THESES_BATCH_JOB_WHERE_LIMITE}
+ #     JOB_CHUNK: ${THESES_BATCH_JOB_CHUNK}
+ #     JOB_THROTTLE: 6
+ #     TABLE_NAME: ${THESES_BATCH_TABLE_NAME}
+ #     INDEX_NAME: ${THESES_BATCH_INDEX_NAME}
+ #     TABLE_PERSONNE_NAME: ${THESES_BATCH_TABLE_PERSONNE_NAME}
+ #     INDEX_PATHTHESES: ${THESES_BATCH_INDEX_PATHTHESES}
+ #     INDEX_PATHPERSONNES: ${THESES_BATCH_INDEX_PATHPERSONNES}
+ #     INDEX_PATHTHEMATIQUES: ${THESES_BATCH_INDEX_PATHTHEMATIQUES}
+ #     INDEX_PATHRECHERCHEPERSONNES: ${THESES_BATCH_INDEX_PATHRECHERCHEPERSONNES}
+ #     OAISETS_PATH: ${THESES_BATCH_OAISETS_PATH}
+ #     THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_CRON: ${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_CRON}
+ #     THESES_BATCH_INDEXATION_THESES_CHOIX_JOB: 'recherche_personnes'
+ #     LOGGING_LEVEL_FR_ABES: ${THESES_LOGGING_LEVEL_FR_ABES_BATCH}
+ #     INDEX_NAME_THESES: ${THESES_INDEX_NAME_THESES_BATCH}
+ #     INDEX_NAME_PERSONNES: ${THESES_INDEX_NAME_PERSONNES_BATCH}
+ #     INDEX_NAME_THEMATIQUES: ${THESES_INDEX_NAME_THEMATIQUES_BATCH}
+ #     INDEX_NAME_RECHERCHE_PERSONNES: ${THESES_INDEX_NAME_RECHERCHE_PERSONNES_BATCH}
+ #     THESES_BATCH_INDEXATION_AT_STARTUP: ${THESES_BATCH_INDEXATION_AT_STARTUP}
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-batch-indexation-recherche-personnes"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application, commun aux différents conteneurs de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}"
+ #     # Attributs OpenTelemetry
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-batch-indexation-recherche-personnes,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_BATCH_INDEXATION_RECHERCHE_PERSONNES_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #     
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=spring"
+ #     # surveillance de l'image par WhatsUpDocker
+ #     - "wud.watch.digest=true"
+ #     - "wud.watch=true" 
 
 
 
@@ -666,97 +676,97 @@ services:
   # theses-elasticsearch-setupcerts
   # conteneur chargé de configurer les certificats pour que les X noeuds elasticsearch communiquent entre eux de façon sécurisé
   # - créer les différents comptes applicatifs pour accès à elasticsearch
-  theses-elasticsearch-setupcerts:
-    container_name: theses-elasticsearch-setupcerts
-    image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    volumes:
-      - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
-    user: "0"
-    command: >
-      bash -c '
-        if [ ! -f config/certs/ca.zip ]; then
-          echo "Creating CA";
-          bin/elasticsearch-certutil ca --silent --pem -out config/certs/ca.zip;
-          unzip -o config/certs/ca.zip -d config/certs;
-        fi;
-        if [ ! -f config/certs/certs.zip ]; then
-          echo "Creating certs";
-          echo -ne \
-          "instances:\n"\
-          "  - name: es-01\n"\
-          "    dns:\n"\
-          "      - theses-elasticsearch-01\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
-          "  - name: es-02\n"\
-          "    dns:\n"\
-          "      - theses-elasticsearch-02\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
-          "  - name: es-03\n"\
-          "    dns:\n"\
-          "      - theses-elasticsearch-03\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
-          "  - name: es-04\n"\
-          "    dns:\n"\
-          "      - theses-elasticsearch-04\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
-          "  - name: es-05\n"\
-          "    dns:\n"\
-          "      - theses-elasticsearch-05\n"\
-          "      - localhost\n"\
-          "    ip:\n"\
-          "      - 127.0.0.1\n"\
-          > config/certs/instances.yml;
-          bin/elasticsearch-certutil cert --silent --pem -out config/certs/certs.zip --in config/certs/instances.yml --ca-cert config/certs/ca/ca.crt --ca-key config/certs/ca/ca.key;
-          unzip -o config/certs/certs.zip -d config/certs;
-        fi;
-        echo "Setting file permissions"
-        chown -R root:root config/certs;
-        find . -type d -exec chmod 750 \{\} \;;
-        find . -type f -exec chmod 640 \{\} \;;
-        echo "All done!";
-        sleep infinity; # never stop the container because elasticsearch depends on it
-      '
-    healthcheck:
-      test: ["CMD-SHELL", "[ -f config/certs/es-01/es-01.crt ]"]
-      interval: 10s
-      timeout: 5s
-      retries: 120
-    environment:
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-elasticsearch-setupusers"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-elasticsearch-setupusers,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=adhoc"
+  #theses-elasticsearch-setupcerts:
+  #  container_name: theses-elasticsearch-setupcerts
+  #  image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
+  #  mem_limit: ${MEM_LIMIT}
+  #  memswap_limit: ${MEM_LIMIT}
+  #  cpus: ${CPU_LIMIT}
+  #  volumes:
+  #    - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
+  #  user: "0"
+  #  command: >
+  #    bash -c '
+  #      if [ ! -f config/certs/ca.zip ]; then
+  #        echo "Creating CA";
+  #        bin/elasticsearch-certutil ca --silent --pem -out config/certs/ca.zip;
+  #        unzip -o config/certs/ca.zip -d config/certs;
+  #      fi;
+  #      if [ ! -f config/certs/certs.zip ]; then
+  #        echo "Creating certs";
+  #        echo -ne \
+  #        "instances:\n"\
+  #        "  - name: es-01\n"\
+  #        "    dns:\n"\
+  #        "      - theses-elasticsearch-01\n"\
+  #        "      - localhost\n"\
+  #        "    ip:\n"\
+  #        "      - 127.0.0.1\n"\
+  #        "  - name: es-02\n"\
+  #        "    dns:\n"\
+  #        "      - theses-elasticsearch-02\n"\
+  #        "      - localhost\n"\
+  #        "    ip:\n"\
+  #        "      - 127.0.0.1\n"\
+  #        "  - name: es-03\n"\
+  #        "    dns:\n"\
+  #        "      - theses-elasticsearch-03\n"\
+  #        "      - localhost\n"\
+  #        "    ip:\n"\
+  #        "      - 127.0.0.1\n"\
+  #        "  - name: es-04\n"\
+  #        "    dns:\n"\
+  #        "      - theses-elasticsearch-04\n"\
+  #        "      - localhost\n"\
+  #        "    ip:\n"\
+  #        "      - 127.0.0.1\n"\
+  #        "  - name: es-05\n"\
+  #        "    dns:\n"\
+  #        "      - theses-elasticsearch-05\n"\
+  #        "      - localhost\n"\
+  #        "    ip:\n"\
+  #        "      - 127.0.0.1\n"\
+  #        > config/certs/instances.yml;
+  #        bin/elasticsearch-certutil cert --silent --pem -out config/certs/certs.zip --in config/certs/instances.yml --ca-cert config/certs/ca/ca.crt --ca-key config/certs/ca/ca.key;
+  #        unzip -o config/certs/certs.zip -d config/certs;
+  #      fi;
+  #      echo "Setting file permissions"
+  #      chown -R root:root config/certs;
+  #      find . -type d -exec chmod 750 \{\} \;;
+  #      find . -type f -exec chmod 640 \{\} \;;
+  #      echo "All done!";
+  #      sleep infinity; # never stop the container because elasticsearch depends on it
+  #    '
+  #  healthcheck:
+  #    test: ["CMD-SHELL", "[ -f config/certs/es-01/es-01.crt ]"]
+  #    interval: 10s
+  #    timeout: 5s
+  #    retries: 120
+  #  environment:
+  #    #####################
+  #    ### OpenTelemetry ###
+  #    #####################
+  #    # Nom du Container (équivalent à container name)
+  #    OTEL_SERVICE_NAME: "theses-elasticsearch-setupusers"
+  #    # Environnement (dev, test, prod)
+  #    OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+  #    # Namespace (équivalent au nom de l'application)
+  #    OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+  #    # Version (équivalent à image tag)
+  #    OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
+  #    OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-elasticsearch-setupusers,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
+  #    OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
+  #    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
+  #    OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+  #    OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+  #    OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+  #    HOSTNAME: ${HOSTNAME}
+  #  labels:
+  #    # pour envoyer les logs dans le puits de log de l'abes
+  #    - "co.elastic.logs/enabled=true"
+  #    - "co.elastic.logs/processors.add_fields.target="
+  #    - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+  #    - "co.elastic.logs/processors.add_fields.fields.abes_middleware=adhoc"
 
 
 
@@ -766,251 +776,251 @@ services:
   # Création/mises à jour des login/mot de passe pour :
   # - theses-api-recherche
   # - kibana_system
-  theses-elasticsearch-setupusers:
-    container_name: theses-elasticsearch-setupusers
-    image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    depends_on:
-      theses-elasticsearch:
-        condition: service_healthy
-    volumes:
-      - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
-    environment:
-      THESES_KIBANA_PASSWORD: ${THESES_KIBANA_PASSWORD}
-      THESES_ELASTICSEARCH_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
-      THESES_ELASTICSEARCH_HTTP_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
-      THESES_API_RECHERCHE_ELASTIC_USERNAME: ${THESES_API_RECHERCHE_ELASTIC_USERNAME}
-      THESES_API_RECHERCHE_ELASTIC_PASSWORD: ${THESES_API_RECHERCHE_ELASTIC_PASSWORD}
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-elasticsearch-setupusers"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-elasticsearch-setupusers,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-    command: >
-      bash -c '
-        if [ x${THESES_ELASTICSEARCH_PASSWORD} == x ]; then
-          echo "Set the THESES_ELASTICSEARCH_PASSWORD environment variable in the .env file";
-          exit 1;
-        elif [ x${THESES_KIBANA_PASSWORD} == x ]; then
-          echo "Set the THESES_KIBANA_PASSWORD environment variable in the .env file";
-          exit 1;
-        fi;
-        echo "Setting kibana_system password";
-        until curl -X POST --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} -H "Content-Type: application/json" https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_security/user/kibana_system/_password -d "{\"password\":\"${THESES_KIBANA_PASSWORD}\"}" | grep -q "^{}"; do sleep 10; done;
-        echo "Setting ${THESES_API_RECHERCHE_ELASTIC_USERNAME} password";
-        until curl -X POST --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} -H "Content-Type: application/json" https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_security/user/${THESES_API_RECHERCHE_ELASTIC_USERNAME} -d "{\"password\":\"${THESES_API_RECHERCHE_ELASTIC_PASSWORD}\", \"enabled\": true, \"roles\":[\"viewer\"], \"full_name\":\"\", \"email\":\"\"}" | grep -q "^{\"created\":"; do sleep 10; done;
-        echo "All done!";
-        sleep infinity; # never stop the container because kibana depends on it
-      '
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl -s --cacert config/certs/ca/ca.crt -u ${THESES_API_RECHERCHE_ELASTIC_USERNAME}:${THESES_API_RECHERCHE_ELASTIC_PASSWORD} 'https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_search?timeout=5s' | grep -q '\"hits\"'",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 120
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=adhoc"
+ # theses-elasticsearch-setupusers:
+ #   container_name: theses-elasticsearch-setupusers
+ #   image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   depends_on:
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   volumes:
+ #     - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
+ #   environment:
+ #     THESES_KIBANA_PASSWORD: ${THESES_KIBANA_PASSWORD}
+ #     THESES_ELASTICSEARCH_PASSWORD: ${THESES_ELASTICSEARCH_PASSWORD}
+ #     THESES_ELASTICSEARCH_HTTP_PORT: ${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     THESES_API_RECHERCHE_ELASTIC_USERNAME: ${THESES_API_RECHERCHE_ELASTIC_USERNAME}
+ #     THESES_API_RECHERCHE_ELASTIC_PASSWORD: ${THESES_API_RECHERCHE_ELASTIC_PASSWORD}
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-elasticsearch-setupusers"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-elasticsearch-setupusers,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #   command: >
+ #     bash -c '
+ #       if [ x${THESES_ELASTICSEARCH_PASSWORD} == x ]; then
+ #         echo "Set the THESES_ELASTICSEARCH_PASSWORD environment variable in the .env file";
+ #         exit 1;
+ #       elif [ x${THESES_KIBANA_PASSWORD} == x ]; then
+ #         echo "Set the THESES_KIBANA_PASSWORD environment variable in the .env file";
+ #         exit 1;
+ #       fi;
+ #       echo "Setting kibana_system password";
+ #       until curl -X POST --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} -H "Content-Type: application/json" https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_security/user/kibana_system/_password -d "{\"password\":\"${THESES_KIBANA_PASSWORD}\"}" | grep -q "^{}"; do sleep 10; done;
+ #       echo "Setting ${THESES_API_RECHERCHE_ELASTIC_USERNAME} password";
+ #       until curl -X POST --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} -H "Content-Type: application/json" https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_security/user/${THESES_API_RECHERCHE_ELASTIC_USERNAME} -d "{\"password\":\"${THESES_API_RECHERCHE_ELASTIC_PASSWORD}\", \"enabled\": true, \"roles\":[\"viewer\"], \"full_name\":\"\", \"email\":\"\"}" | grep -q "^{\"created\":"; do sleep 10; done;
+ #       echo "All done!";
+ #       sleep infinity; # never stop the container because kibana depends on it
+ #     '
+ #   healthcheck:
+ #     test:
+ #       [
+ #         "CMD-SHELL",
+ #         "curl -s --cacert config/certs/ca/ca.crt -u ${THESES_API_RECHERCHE_ELASTIC_USERNAME}:${THESES_API_RECHERCHE_ELASTIC_PASSWORD} 'https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}/_search?timeout=5s' | grep -q '\"hits\"'",
+ #       ]
+ #     interval: 10s
+ #     timeout: 5s
+ #     retries: 120
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=adhoc"
 
 
 
 
-  #######################################
-  # theses-elasticsearch
-  # noeud n°1 de l'elasticsearch de theses.fr
-  # Ref. https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
-  # cf https://github.com/abes-esr/theses-es-cluster-docker#readme pour le mode cluster
-  theses-elasticsearch:
-    container_name: theses-elasticsearch-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}
-    depends_on:
-      theses-elasticsearch-setupcerts:
-        condition: service_healthy
-    image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    volumes:
-      - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
-      - ./volumes/theses-elasticsearch/:/usr/share/elasticsearch/data/
-      - ./volumes/theses-elasticsearch-tmp/:/usr/share/elasticsearch/tmp/
-      - ./volumes/theses-elasticsearch-backup/:${THESES_ELASTICSEARCH_SNAPSHOTS_DIR}
-    ports:
-      # réglage explicites des ports internes et externes pour pouvoir fonctionner en cluster
-      # cf https://blog.cri.epita.fr/post/2019-06-10-elasticsearch-cluster-formation-issue/
-      - ${THESES_ELASTICSEARCH_HTTP_PORT}:${THESES_ELASTICSEARCH_HTTP_PORT}
-      - ${THESES_ELASTICSEARCH_TRANSPORT_PORT}:${THESES_ELASTICSEARCH_TRANSPORT_PORT}
-    environment:
-      # mot de passe superadmin correspondant au login "elastic"
-      - ELASTIC_PASSWORD=${THESES_ELASTICSEARCH_PASSWORD}
-      # réglage explicites des ports internes et externes pour pouvoir fonctionner en cluster
-      # cf https://blog.cri.epita.fr/post/2019-06-10-elasticsearch-cluster-formation-issue/
-      - http.port=${THESES_ELASTICSEARCH_HTTP_PORT}
-      - transport.port=${THESES_ELASTICSEARCH_TRANSPORT_PORT}
-      - network.publish_host=${THESES_ELASTICSEARCH_CLUSTER_PUBLISH_HOST}
-      # paramétrage du cluster elasticsearch
-      - node.name=theses-es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}
-      - node.roles=${THESES_ELASTICSEARCH_CLUSTER_NODE_ROLES}
-      - cluster.name=${THESES_ELASTICSEARCH_CLUSTER_NAME}
-      - cluster.initial_master_nodes=${THESES_ELASTICSEARCH_CLUSTER_INITIAL_MASTER_NODES}
-      - discovery.seed_hosts=${THESES_ELASTICSEARCH_CLUSTER_DISCOVER_SEED_HOSTS}
-      # pour désactiver les recherches complexe (conseillé par https://checkups.opster.com/checkup/result/75470)
-      # "Recommendations : Allow expensive queries can be disabled by setting config search.allow_expensive_queries: false in the yaml config file and then restarting the node."
-      - search.allow_expensive_queries=true
-      # pour la quantité de données mises en cache
-      # https://www.elastic.co/guide/en/elasticsearch/reference/current/shard-request-cache.html#_cache_settings
-      - indices.requests.cache.size=10%
-      # réglage pour désactiver le swap: https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html#_disable_swapping
-      - bootstrap.memory_lock=true
-      # pour éviter que les dump geoip soient téléchargés régulièrement dans /tmp/
-      # cf https://abes-esr.atlassian.net/browse/THE-188
-      # cf https://www.elastic.co/guide/en/elasticsearch/reference/current/geoip-processor.html#geoip-cluster-settings
-      # cf https://www.elastic.co/guide/en/elasticsearch/reference/current/executable-jna-tmpdir.html
-      - ingest.geoip.downloader.enabled=false
-      - ES_TMPDIR=/usr/share/elasticsearch/tmp
-      # paramètres de sécurité d'elasticsearch
-      - xpack.security.enabled=true
-      - xpack.security.http.ssl.enabled=true
-      - xpack.security.http.ssl.key=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.key
-      - xpack.security.http.ssl.certificate=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.crt
-      - xpack.security.http.ssl.certificate_authorities=certs/ca/ca.crt
-      - xpack.security.http.ssl.verification_mode=certificate
-      - xpack.security.transport.ssl.enabled=true
-      - xpack.security.transport.ssl.key=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.key
-      - xpack.security.transport.ssl.certificate=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.crt
-      - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
-      - xpack.security.transport.ssl.verification_mode=certificate
-      # licence à utiliser (basic ou trial pour un essai de 30 jours)
-      - xpack.license.self_generated.type=basic
-      # le port http pour le healthcheck d'elasticsearch
-      - THESES_ELASTICSEARCH_HTTP_PORT=${THESES_ELASTICSEARCH_HTTP_PORT}
-      # pour les sauvegardes (snapshots)
-      - path.repo=${THESES_ELASTICSEARCH_SNAPSHOTS_DIR}
-      # pour avoir plus ou moins de logs elasticsearch
-      # DEBUG ou INFO (en prod mettre INFO)
-      - logger.org.elasticsearch.discovery=INFO
-      # réglage ulimits pour désactiver le swap: https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html#_disable_swapping
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      - OTEL_SERVICE_NAME=theses-elasticsearch
-      # Environnement (dev, test, prod)
-      - OTEL_ENVIRONMENT=${OTEL_ENVIRONMENT}
-      # Namespace (équivalent au nom de l'application)
-      - OTEL_NAMESPACE=${OTEL_NAMESPACE}
-      # Version (équivalent à image tag)
-      - OTEL_VERSION=${THESES_ELASTICSEARCH_VERSION}
-      - OTEL_RESOURCE_ATTRIBUTES=service.name=theses-elasticsearch,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}
-      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
-      - OTEL_METRICS_EXPORTER=${OTEL_METRICS_EXPORTER}
-      - OTEL_LOGS_EXPORTER=${OTEL_LOGS_EXPORTER}
-      - OTEL_TRACES_EXPORTER=${OTEL_TRACES_EXPORTER}
-      - HOSTNAME=${HOSTNAME}
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl -s --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} 'https://localhost:${THESES_ELASTICSEARCH_HTTP_PORT}/_cluster/health?timeout=5s&pretty=true' | grep status | grep -E -q '${THESES_ELASTICSEARCH_CLUSTER_HEALTHY_STATUS}'",
-        ]
-      interval: 10s
-      timeout: 10s
-      retries: 120
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=elasticsearch"
+ # #######################################
+ # # theses-elasticsearch
+ # # noeud n°1 de l'elasticsearch de theses.fr
+ # # Ref. https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
+ # # cf https://github.com/abes-esr/theses-es-cluster-docker#readme pour le mode cluster
+ # theses-elasticsearch:
+ #   container_name: theses-elasticsearch-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}
+ #   depends_on:
+ #     theses-elasticsearch-setupcerts:
+ #       condition: service_healthy
+ #   image: docker.elastic.co/elasticsearch/elasticsearch:${THESES_ELASTICSEARCH_VERSION}
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   volumes:
+ #     - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/elasticsearch/config/certs/
+ #     - ./volumes/theses-elasticsearch/:/usr/share/elasticsearch/data/
+ #     - ./volumes/theses-elasticsearch-tmp/:/usr/share/elasticsearch/tmp/
+ #     - ./volumes/theses-elasticsearch-backup/:${THESES_ELASTICSEARCH_SNAPSHOTS_DIR}
+ #   ports:
+ #     # réglage explicites des ports internes et externes pour pouvoir fonctionner en cluster
+ #     # cf https://blog.cri.epita.fr/post/2019-06-10-elasticsearch-cluster-formation-issue/
+ #     - ${THESES_ELASTICSEARCH_HTTP_PORT}:${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     - ${THESES_ELASTICSEARCH_TRANSPORT_PORT}:${THESES_ELASTICSEARCH_TRANSPORT_PORT}
+ #   environment:
+ #     # mot de passe superadmin correspondant au login "elastic"
+ #     - ELASTIC_PASSWORD=${THESES_ELASTICSEARCH_PASSWORD}
+ #     # réglage explicites des ports internes et externes pour pouvoir fonctionner en cluster
+ #     # cf https://blog.cri.epita.fr/post/2019-06-10-elasticsearch-cluster-formation-issue/
+ #     - http.port=${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     - transport.port=${THESES_ELASTICSEARCH_TRANSPORT_PORT}
+ #     - network.publish_host=${THESES_ELASTICSEARCH_CLUSTER_PUBLISH_HOST}
+ #     # paramétrage du cluster elasticsearch
+ #     - node.name=theses-es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}
+ #     - node.roles=${THESES_ELASTICSEARCH_CLUSTER_NODE_ROLES}
+ #     - cluster.name=${THESES_ELASTICSEARCH_CLUSTER_NAME}
+ #     - cluster.initial_master_nodes=${THESES_ELASTICSEARCH_CLUSTER_INITIAL_MASTER_NODES}
+ #     - discovery.seed_hosts=${THESES_ELASTICSEARCH_CLUSTER_DISCOVER_SEED_HOSTS}
+ #     # pour désactiver les recherches complexe (conseillé par https://checkups.opster.com/checkup/result/75470)
+ #     # "Recommendations : Allow expensive queries can be disabled by setting config search.allow_expensive_queries: false in the yaml config file and then restarting the node."
+ #     - search.allow_expensive_queries=true
+ #     # pour la quantité de données mises en cache
+ #     # https://www.elastic.co/guide/en/elasticsearch/reference/current/shard-request-cache.html#_cache_settings
+ #     - indices.requests.cache.size=10%
+ #     # réglage pour désactiver le swap: https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html#_disable_swapping
+ #     - bootstrap.memory_lock=true
+ #     # pour éviter que les dump geoip soient téléchargés régulièrement dans /tmp/
+ #     # cf https://abes-esr.atlassian.net/browse/THE-188
+ #     # cf https://www.elastic.co/guide/en/elasticsearch/reference/current/geoip-processor.html#geoip-cluster-settings
+ #     # cf https://www.elastic.co/guide/en/elasticsearch/reference/current/executable-jna-tmpdir.html
+ #     - ingest.geoip.downloader.enabled=false
+ #     - ES_TMPDIR=/usr/share/elasticsearch/tmp
+ #     # paramètres de sécurité d'elasticsearch
+ #     - xpack.security.enabled=true
+ #     - xpack.security.http.ssl.enabled=true
+ #     - xpack.security.http.ssl.key=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.key
+ #     - xpack.security.http.ssl.certificate=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.crt
+ #     - xpack.security.http.ssl.certificate_authorities=certs/ca/ca.crt
+ #     - xpack.security.http.ssl.verification_mode=certificate
+ #     - xpack.security.transport.ssl.enabled=true
+ #     - xpack.security.transport.ssl.key=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.key
+ #     - xpack.security.transport.ssl.certificate=certs/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}/es-${THESES_ELASTICSEARCH_CLUSTER_NODE_ID}.crt
+ #     - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
+ #     - xpack.security.transport.ssl.verification_mode=certificate
+ #     # licence à utiliser (basic ou trial pour un essai de 30 jours)
+ #     - xpack.license.self_generated.type=basic
+ #     # le port http pour le healthcheck d'elasticsearch
+ #     - THESES_ELASTICSEARCH_HTTP_PORT=${THESES_ELASTICSEARCH_HTTP_PORT}
+ #     # pour les sauvegardes (snapshots)
+ #     - path.repo=${THESES_ELASTICSEARCH_SNAPSHOTS_DIR}
+ #     # pour avoir plus ou moins de logs elasticsearch
+ #     # DEBUG ou INFO (en prod mettre INFO)
+ #     - logger.org.elasticsearch.discovery=INFO
+ #     # réglage ulimits pour désactiver le swap: https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html#_disable_swapping
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     - OTEL_SERVICE_NAME=theses-elasticsearch
+ #     # Environnement (dev, test, prod)
+ #     - OTEL_ENVIRONMENT=${OTEL_ENVIRONMENT}
+ #     # Namespace (équivalent au nom de l'application)
+ #     - OTEL_NAMESPACE=${OTEL_NAMESPACE}
+ #     # Version (équivalent à image tag)
+ #     - OTEL_VERSION=${THESES_ELASTICSEARCH_VERSION}
+ #     - OTEL_RESOURCE_ATTRIBUTES=service.name=theses-elasticsearch,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}
+ #     - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
+ #     - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
+ #     - OTEL_METRICS_EXPORTER=${OTEL_METRICS_EXPORTER}
+ #     - OTEL_LOGS_EXPORTER=${OTEL_LOGS_EXPORTER}
+ #     - OTEL_TRACES_EXPORTER=${OTEL_TRACES_EXPORTER}
+ #     - HOSTNAME=${HOSTNAME}
+ #   ulimits:
+ #     memlock:
+ #       soft: -1
+ #       hard: -1
+ #   healthcheck:
+ #     test:
+ #       [
+ #         "CMD-SHELL",
+ #         "curl -s --cacert config/certs/ca/ca.crt -u elastic:${THESES_ELASTICSEARCH_PASSWORD} 'https://localhost:${THESES_ELASTICSEARCH_HTTP_PORT}/_cluster/health?timeout=5s&pretty=true' | grep status | grep -E -q '${THESES_ELASTICSEARCH_CLUSTER_HEALTHY_STATUS}'",
+ #       ]
+ #     interval: 10s
+ #     timeout: 10s
+ #     retries: 120
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=elasticsearch"
 
 
 
   #######################################
   # theses-kibana
   # kibana est le backoffice de l'elasticsearch de theses.fr
-  theses-kibana:
-    container_name: theses-kibana
-    depends_on:
-      theses-elasticsearch-setupusers:
-        condition: service_healthy
-      theses-elasticsearch:
-        condition: service_healthy
-    image: docker.elastic.co/kibana/kibana:${THESES_ELASTICSEARCH_VERSION}
-    restart: unless-stopped
-    mem_limit: ${MEM_LIMIT}
-    memswap_limit: ${MEM_LIMIT}
-    cpus: ${CPU_LIMIT}
-    volumes:
-      - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/kibana/config/certs/
-      - ./volumes/theses-kibana/:/usr/share/kibana/data/
-    environment:
-      SERVER_BASEPATH: "/kibana"
-      ELASTICSEARCH_HOSTS: "https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}"
-      ELASTICSEARCH_USERNAME: "kibana_system"
-      ELASTICSEARCH_PASSWORD: ${THESES_KIBANA_PASSWORD}
-      ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: "config/certs/ca/ca.crt"
-      xpack.reporting.roles.enabled: "false"
-      XPACK_SECURITY_ENCRYPTIONKEY: ${THESES_KIBANA_SECURITY_ENCRYPTIONKEY}
-      LOGGING_ROOT_LEVEL: "info" # ex: "info", "error", "warn", "fatal", "debug"
-      #####################
-      ### OpenTelemetry ###
-      #####################
-      # Nom du Container (équivalent à container name)
-      OTEL_SERVICE_NAME: "theses-kibana"
-      # Environnement (dev, test, prod)
-      OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
-      # Namespace (équivalent au nom de l'application)
-      OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
-      # Version (équivalent à image tag)
-      OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-kibana,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
-      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
-      OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
-      OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
-      OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
-      HOSTNAME: ${HOSTNAME}
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl -s -I http://localhost:5601 | grep -q 'HTTP/1.1 302 Found'",
-        ]
-      interval: 10s
-      timeout: 10s
-      retries: 120
-    labels:
-      # pour envoyer les logs dans le puits de log de l'abes
-      - "co.elastic.logs/enabled=true"
-      - "co.elastic.logs/processors.add_fields.target="
-      - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
-      - "co.elastic.logs/processors.add_fields.fields.abes_middleware=kibana"
+ # theses-kibana:
+ #   container_name: theses-kibana
+ #   depends_on:
+ #     theses-elasticsearch-setupusers:
+ #       condition: service_healthy
+ #     theses-elasticsearch:
+ #       condition: service_healthy
+ #   image: docker.elastic.co/kibana/kibana:${THESES_ELASTICSEARCH_VERSION}
+ #   restart: unless-stopped
+ #   mem_limit: ${MEM_LIMIT}
+ #   memswap_limit: ${MEM_LIMIT}
+ #   cpus: ${CPU_LIMIT}
+ #   volumes:
+ #     - ./volumes/theses-elasticsearch-setupcerts/:/usr/share/kibana/config/certs/
+ #     - ./volumes/theses-kibana/:/usr/share/kibana/data/
+ #   environment:
+ #     SERVER_BASEPATH: "/kibana"
+ #     ELASTICSEARCH_HOSTS: "https://theses-elasticsearch-01:${THESES_ELASTICSEARCH_HTTP_PORT}"
+ #     ELASTICSEARCH_USERNAME: "kibana_system"
+ #     ELASTICSEARCH_PASSWORD: ${THESES_KIBANA_PASSWORD}
+ #     ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: "config/certs/ca/ca.crt"
+ #     xpack.reporting.roles.enabled: "false"
+ #     XPACK_SECURITY_ENCRYPTIONKEY: ${THESES_KIBANA_SECURITY_ENCRYPTIONKEY}
+ #     LOGGING_ROOT_LEVEL: "info" # ex: "info", "error", "warn", "fatal", "debug"
+ #     #####################
+ #     ### OpenTelemetry ###
+ #     #####################
+ #     # Nom du Container (équivalent à container name)
+ #     OTEL_SERVICE_NAME: "theses-kibana"
+ #     # Environnement (dev, test, prod)
+ #     OTEL_ENVIRONMENT: "${OTEL_ENVIRONMENT}"
+ #     # Namespace (équivalent au nom de l'application)
+ #     OTEL_NAMESPACE: "${OTEL_NAMESPACE}"
+ #     # Version (équivalent à image tag)
+ #     OTEL_VERSION: "${THESES_ELASTICSEARCH_VERSION}"
+ #     OTEL_RESOURCE_ATTRIBUTES: "service.name=theses-kibana,deployment.environment=${OTEL_ENVIRONMENT},service.namespace=${OTEL_NAMESPACE},host.name=${HOSTNAME},service.version=${THESES_ELASTICSEARCH_VERSION}"
+ #     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL_GRPC}
+ #     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT_GRPC}
+ #     OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER}
+ #     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
+ #     OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
+ #     HOSTNAME: ${HOSTNAME}
+ #   healthcheck:
+ #     test:
+ #       [
+ #         "CMD-SHELL",
+ #         "curl -s -I http://localhost:5601 | grep -q 'HTTP/1.1 302 Found'",
+ #       ]
+ #     interval: 10s
+ #     timeout: 10s
+ #     retries: 120
+ #   labels:
+ #     # pour envoyer les logs dans le puits de log de l'abes
+ #     - "co.elastic.logs/enabled=true"
+ #     - "co.elastic.logs/processors.add_fields.target="
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_appli=theses"
+ #     - "co.elastic.logs/processors.add_fields.fields.abes_middleware=kibana"
 
 
   #######################################

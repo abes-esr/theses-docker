@@ -1,0 +1,127 @@
+sources:
+  docker:
+    type: docker_logs
+    include_labels: ["vector.logging=true"]
+
+transforms:
+  to_otlp:
+    type: remap
+    inputs: ["docker"]
+    source: |
+      parsed, err = parse_json(.message)
+      if err != null {
+        # ligne non JSON (démarrage, etc.) : conservée en texte brut
+        parsed = { "message": .message, "level": "INFO" }
+      }
+
+      ts = to_unix_timestamp!(.timestamp, unit: "nanoseconds")
+
+      # attributs de ressource issus des labels Docker
+      service_name      = string(.label."vector.service.name") ?? "unknown"
+      service_namespace = string(.label."vector.service.namespace") ?? "unknown"
+      environment       = string(.label."vector.env") ?? "unknown"
+
+      # identifiants de trace : champs dédiés (ex. logs Java)...
+      trace_hex = string(parsed.trace_id) ?? ""
+      span_hex  = string(parsed.span_id) ?? ""
+
+      # ...sinon repli sur le header W3C traceparent (ex. logs d'accès Apache)
+      if trace_hex == "" {
+        tp = string(parsed.traceparent) ?? ""
+        m = parse_regex(tp, r'^[0-9a-f]{2}-(?P<trace_id>[0-9a-f]{32})-(?P<span_id>[0-9a-f]{16})-[0-9a-f]{2}$') ?? {}
+        trace_hex = string(m.trace_id) ?? ""
+        span_hex  = string(m.span_id) ?? ""
+      }
+
+      # décodage en octets
+      traceId = if trace_hex != "" { decode_base16(trace_hex) ?? "" } else { ""}
+      spanId  = if span_hex  != "" { decode_base16(span_hex)  ?? "" } else { "" }
+
+      # valeurs par défaut (logs applicatifs Java)
+      msg        = string(parsed.message) ?? .message
+      level      = string(parsed.level) ?? "Unknown"
+      scope_name = string(parsed.logger) ?? "Unknown"
+
+      # Ajout des attributs pour thread et stacktrace
+      attrs = [
+        { "key": "thread", "value": { "stringValue": string(parsed.thread) ?? "" } }
+      ]
+
+      if parsed.exception != null {
+        attrs = push(attrs, { "key": "exception.type",
+        "value": { "stringValue": string(parsed.exception.class) ?? "" } })
+        attrs = push(attrs, { "key": "exception.message",
+        "value": { "stringValue": string(parsed.exception.message) ?? "" } })
+        attrs = push(attrs, { "key": "exception.stacktrace",
+        "value": { "stringValue": string(parsed.exception.stacktrace) ?? "" } })
+      }
+
+      # logs d'accès Apache : détectés par la présence de "request" et "status"
+      if exists(parsed.request) && exists(parsed.status) {
+        status = int(parsed.status) ?? 0
+        req    = string(parsed.request) ?? ""
+        m      = parse_regex(req, r'^(?P<method>\S+) (?P<target>\S+)( HTTP/(?P<proto>[0-9.]+))?$') ?? {}
+        target = string(m.target) ?? ""
+        tparts = split(target, "?", limit: 2)
+
+        msg        = req + " " + to_string(status)
+        level      = "INFO"
+
+        attrs = [
+          { "key": "http.request.method",       "value": { "stringValue": string(m.method) ?? "" } },
+          { "key": "url.path",                  "value": { "stringValue": string(tparts[0]) ?? "" } },
+          { "key": "url.query",                 "value": { "stringValue": string(tparts[1]) ?? "" } },
+          { "key": "network.protocol.version",  "value": { "stringValue": string(m.proto) ?? "" } },
+          { "key": "http.response.status_code", "value": { "intValue": status } },
+          { "key": "http.response.body.size",   "value": { "intValue": int(parsed.bytes) ?? 0 } },
+          { "key": "client.address",            "value": { "stringValue": string(parsed.remote_host) ?? "" } },
+          { "key": "user_agent.original",       "value": { "stringValue": string(parsed.user_agent) ?? "" } },
+          { "key": "http.request.header.referer", "value": { "stringValue": string(parsed.referer) ?? "" } }
+        ]
+
+        # attributs Shibboleth : seulement quand ils sont renseignés
+        idp = string(parsed.shib_identity_provider) ?? "-"
+        if idp != "-" && idp != "" { attrs = push(attrs, { "key": "shib.identity_provider", "value": { "stringValue": idp } }) }
+        eppn = string(parsed.eppn) ?? "-"
+        if eppn != "-" && eppn != "" { attrs = push(attrs, { "key": "shib.eppn", "value": { "stringValue": eppn } }) }
+      }
+
+      . = {
+        "resourceLogs" : [{
+          "resource": { "attributes": [
+            { "key": "service.name",           "value": { "stringValue": service_name } },
+            { "key": "service.namespace",      "value": { "stringValue": service_namespace } },
+            { "key": "deployment.environment", "value": { "stringValue": environment } },
+            { "key": "container.name",         "value": { "stringValue": string(.container_name) ?? "" } },
+            { "key": "host.name",              "value": { "stringValue": string(.host) ?? "" } }
+
+          ] },
+          "scopeLogs": [{
+            "scope": { "name": scope_name },
+            "logRecords": [{
+              "timeUnixNano": ts,
+              "body": { "stringValue": msg },
+              "severityText": upcase(level),
+              "traceId": traceId,
+              "spanId": spanId,
+              "attributes": attrs
+            }]
+          }]
+        }]
+      }
+
+      del(.traceparent)
+      del(.message)
+      del(.timestamp)
+
+sinks:
+  my_sink_id:
+    type: opentelemetry
+    inputs:
+      - to_otlp
+    protocol:
+      type: http
+      uri: http://diplotaxis7-dev.v106.abes.fr:4318/v1/logs
+      method: post
+      encoding:
+        codec: otlp
