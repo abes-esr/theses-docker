@@ -6,6 +6,50 @@ Configuration docker pour déployer le portail national des thèses dont le but 
 
 <img src="https://docs.google.com/drawings/d/e/2PACX-1vSh7awYvbYr54GU3F7hsmcbvK25QKixZ1I_a8-mg_X2nimit9SbllmdkXA_n-MaQQBR0KsgrX0dQvga/pub?w=200">
 
+## Observabilité
+
+Dans le cadre d'un POC, nous avons restreint les agent opentelemetry des containers theses-rp et theses-api-recherche à l'envoie de traces/metrics uniquement, l'objectif de celui-ci étant la délégation des logs à un autre produit.
+La collecte de logs a été repensé pour n'avoir qu'un seul agent de collecte, ici "Vector". Ce qui implique de désactiver l'envoie de logs sur les agents opentelemetry.
+
+Voici l'architecture des logs réaliser dans le cadre d'un POC :
+
+           theses-rp                                                                             
+        Access Logs au                                                                           
+         format JSON   ──────────────────┐                                                       
+    Log traceparent header               │                                                       
+      (traceid et spanid)                ▼                                                       
+                                      STDOUT◄─┐                                                  
+                                         ▲    │                                                  
+     theses-api-recherche                │    │                                                  
+      Logs au format JSON ───────────────┘    │                                                  
+via log4j-layout-template-json                │                                                  
+                                              │                                                  
+                 ┌────────────────────────────┘                                                  
+                 │                                                                               
+    ┌────────────┴────────────┐                                                                  
+    │ Collecte des logs de la │          Convertion au format        ┌──────────────────────────┐
+    │      socket docker      ├─────────   Opentelemetry en   ──────►│ Collecteur opentelemetry │
+    │        (Vector)         │       incluant traceid et spanid     └─────────────┬────────────┘
+    └─────────────────────────┘                                                    │             
+                                                                                   │             
+                                                                                   ▼             
+                                                                      ┌─────────────────────────┐
+                                                                      │      VictoriaLogs       │
+                                                                      │ Retention de 4 semaines │
+                                                                      └─────────────────────────┘
+
+À terme, l'idéal serait de faire en sorte que nos applis logs en JSON pour faciliter les traitements.
+
+Exemple du format de logs en sortie de containers :
+- theses-rp :
+```json
+{"timestamp":"2026-11-27T14:47:08+0000","logger":"apache","remote_host":"193.52.26.65","remote_logname":"-","remote_user":"-","request":"GET /api/v1/theses/these/2011GRENM044 HTTP/1.1","status":200,"bytes":5452,"referer":"https://v2-dev.theses.fr/2011GRENM044","user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36","shib_identity_provider":"-","eppn":"-","primary_affiliation":"-","supann_etablissement":"-","traceparent":"00-673e809ce90f9b07802675ef89c14b8a-39e86c532ef97a99-01"}
+```
+- theses-api-recherche :
+```json
+{"timestamp":"2026-11-27T14:47:07.919+0000","level":"INFO","logger":"com.zaxxer.hikari.HikariDataSource","thread":"http-nio-8990-exec-10","message":"HikariPool-1 - Start completed.","span_id":"2d42870afc41c77d","trace_flags":"01","trace_id":"096fc3592e5eba8a16e9a46ee9257137"}
+```
+
 ## URLs de theses.fr
 
 Les URLs temporaires du futur theses.fr sont les suivantes :
