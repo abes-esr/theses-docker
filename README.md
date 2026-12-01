@@ -13,6 +13,7 @@ La collecte de logs a été repensé pour n'avoir qu'un seul agent de collecte, 
 
 Voici l'architecture des logs réaliser dans le cadre d'un POC :
 
+```
            theses-rp                                                                             
         Access Logs au                                                                           
          format JSON   ──────────────────┐                                                       
@@ -37,7 +38,7 @@ via log4j-layout-template-json                │
                                                                       │      VictoriaLogs       │
                                                                       │ Retention de 4 semaines │
                                                                       └─────────────────────────┘
-
+```
 À terme, l'idéal serait de faire en sorte que nos applis logs en JSON pour faciliter les traitements.
 
 Exemple du format de logs en sortie de containers :
